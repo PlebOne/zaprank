@@ -1,0 +1,60 @@
+<div class="max-w-6xl mx-auto">
+  <!-- Period selector -->
+  <div class="mb-8">
+    <div class="flex gap-2 justify-center flex-wrap">
+      <% periods = [
+        [:all_time, "All Time"],
+        [:"30d", "30 Days"],
+        [:"7d", "7 Days"],
+        [:"24h", "24 Hours"]
+      ] %>
+      
+      <% periods.each do |period_key, label| %>
+        <%= link_to label,
+          period_key == :all_time ? root_path : leaderboard_path(period_key),
+          class: "px-6 py-3 rounded-lg font-semibold transition #{
+            @period == period_key ?
+              'bg-purple-600 text-white' :
+              'bg-gray-800 text-gray-300 hover:bg-gray-700'
+          }",
+          data: { turbo_frame: "_top" } %>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Leaderboard title -->
+  <div class="text-center mb-8">
+    <h2 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+      Top 100 Zappers
+    </h2>
+    <p class="text-gray-400 mt-2">
+      <%= case @period
+          when :all_time then "All-time leaders"
+          when :"30d" then "Last 30 days"
+          when :"7d" then "Last 7 days"
+          when :"24h" then "Last 24 hours"
+          end %>
+    </p>
+  </div>
+
+  <!-- Leaderboard table -->
+  <div id="leaderboard">
+    <%= render "table", zappers: @zappers, period: @period %>
+  </div>
+
+  <!-- Auto-refresh every 15 seconds -->
+  <%= turbo_frame_tag "auto_refresh", src: @period == :all_time ? root_path : leaderboard_path(@period), 
+      loading: :lazy,
+      data: { turbo_stream: true, controller: "auto-refresh", auto_refresh_interval_value: 15000 } do %>
+  <% end %>
+</div>
+
+<script>
+  // Auto-refresh using Turbo Streams
+  setInterval(() => {
+    fetch('<%= @period == :all_time ? root_path(format: :turbo_stream) : leaderboard_path(@period, format: :turbo_stream) %>')
+      .then(response => response.text())
+      .then(html => Turbo.renderStreamMessage(html))
+      .catch(error => console.error('Refresh failed:', error));
+  }, 15000);
+</script>

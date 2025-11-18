@@ -1,0 +1,65 @@
+# PostgreSQL 16+ with TimescaleDB extension for time-series zap data
+# TimescaleDB provides hypertables optimized for time-series workloads
+# Requires: CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;
+
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 15 } %>
+  timeout: 5000
+  connect_timeout: 2
+  checkout_timeout: 5
+  # Enable prepared statements for better performance
+  prepared_statements: true
+  # Connection parameters for better performance
+  variables:
+    statement_timeout: 30000
+    idle_in_transaction_session_timeout: 60000
+
+development:
+  <<: *default
+  database: zaprank_development
+  host: <%= ENV["DATABASE_HOST"] || "localhost" %>
+  port: <%= ENV["DATABASE_PORT"] || 5432 %>
+  username: <%= ENV["DATABASE_USERNAME"] || "zaprank" %>
+  password: <%= ENV["DATABASE_PASSWORD"] || "zaprank_dev_password" %>
+
+test:
+  <<: *default
+  database: zaprank_test<%= ENV["TEST_ENV_NUMBER"] %>
+  host: <%= ENV["DATABASE_HOST"] || "localhost" %>
+  port: <%= ENV["DATABASE_PORT"] || 5432 %>
+  username: <%= ENV["DATABASE_USERNAME"] || "zaprank" %>
+  password: <%= ENV["DATABASE_PASSWORD"] || "zaprank_dev_password" %>
+
+production:
+  primary: &primary_production
+    <<: *default
+    database: <%= ENV["DATABASE_NAME"] || "zaprank_production" %>
+    host: <%= ENV["DATABASE_HOST"] || "localhost" %>
+    port: <%= ENV["DATABASE_PORT"] || 5432 %>
+    username: <%= ENV["DATABASE_USERNAME"] || "zaprank" %>
+    password: <%= ENV["DATABASE_PASSWORD"] || "changeme" %>
+    # Production optimizations
+    pool: <%= ENV["DATABASE_POOL"] || 25 %>
+    timeout: 10000
+    # SSL settings for production
+    sslmode: <%= ENV["DATABASE_SSL_MODE"] || "prefer" %>
+    
+  # Solid Cache database
+  cache:
+    <<: *primary_production
+    database: <%= ENV["DATABASE_NAME"] || "zaprank_production" %>_cache
+    migrations_paths: db/cache_migrate
+    
+  # Solid Queue database  
+  queue:
+    <<: *primary_production
+    database: <%= ENV["DATABASE_NAME"] || "zaprank_production" %>_queue
+    migrations_paths: db/queue_migrate
+    
+  # Solid Cable database
+  cable:
+    <<: *primary_production
+    database: <%= ENV["DATABASE_NAME"] || "zaprank_production" %>_cable
+    migrations_paths: db/cable_migrate

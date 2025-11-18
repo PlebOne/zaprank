@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "ZapRank - Nostr Zap Leaderboard" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Real-time Nostr zap leaderboard tracking top zappers on the lightning network">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartkick@5.0.1/dist/chartkick.min.js"></script>
+  </head>
+
+  <body class="bg-gray-950 text-gray-100 min-h-screen">
+    <nav class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50">
+      <div class="container mx-auto px-4 py-4">
+        <div class="flex items-center justify-between">
+          <h1 class="text-2xl font-bold text-purple-400">
+            <%= link_to "⚡ ZapRank", root_path, class: "hover:text-purple-300 transition" %>
+          </h1>
+          <div class="text-sm text-gray-400">
+            Live Nostr Zap Leaderboard
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-8">
+      <% if flash[:notice] %>
+        <div class="bg-green-900/50 border border-green-700 text-green-200 px-4 py-3 rounded mb-6">
+          <%= flash[:notice] %>
+        </div>
+      <% end %>
+      
+      <% if flash[:alert] %>
+        <div class="bg-red-900/50 border border-red-700 text-red-200 px-4 py-3 rounded mb-6">
+          <%= flash[:alert] %>
+        </div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+
+    <footer class="bg-gray-900 border-t border-gray-800 mt-16 py-8">
+      <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+        <p>ZapRank - Powered by Rails 8 + Hotwire + TimescaleDB</p>
+        <p class="mt-2">Real-time data from <%= Zap.count %> zaps</p>
+      </div>
+    </footer>
+    
+    <%= turbo_stream_from "leaderboard_updates" if controller_name == "leaderboards" %>
+  </body>
+</html>

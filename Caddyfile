@@ -1,0 +1,84 @@
+# Caddyfile for zaprank.com production deployment
+# Caddy automatically handles HTTPS with Let's Encrypt
+
+# Main domain
+zaprank.com {
+    # Enable automatic HTTPS
+    encode gzip zstd
+    
+    # Security headers
+    header {
+        # Enable HSTS
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Prevent clickjacking
+        X-Frame-Options "SAMEORIGIN"
+        # Prevent MIME type sniffing
+        X-Content-Type-Options "nosniff"
+        # Enable XSS protection
+        X-XSS-Protection "1; mode=block"
+        # Referrer policy
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Remove server header
+        -Server
+    }
+    
+    # Logging
+    log {
+        output file /var/log/caddy/zaprank_access.log {
+            roll_size 100mb
+            roll_keep 10
+        }
+        format json
+    }
+    
+    # Health check endpoint (bypass proxy for faster response)
+    handle /up {
+        reverse_proxy localhost:3000
+    }
+    
+    # Serve static files directly if they exist
+    @static {
+        path /assets/* /favicon.ico /icon.* /robots.txt /*.txt
+        file
+    }
+    handle @static {
+        root * /var/www/zaprank/public
+        file_server
+    }
+    
+    # Proxy everything else to Rails app
+    reverse_proxy localhost:3000 {
+        # Health check
+        health_uri /up
+        health_interval 10s
+        health_timeout 5s
+        
+        # Headers for Rails
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Host {host}
+        
+        # Timeouts
+        transport http {
+            dial_timeout 10s
+            response_header_timeout 30s
+        }
+    }
+    
+    # Error handling
+    handle_errors {
+        @5xx expression `{err.status_code} >= 500`
+        handle @5xx {
+            respond "Service temporarily unavailable" 503
+        }
+    }
+}
+
+# Redirect www to non-www
+www.zaprank.com {
+    redir https://zaprank.com{uri} permanent
+}
+
+# HTTP to HTTPS redirect (handled automatically by Caddy)

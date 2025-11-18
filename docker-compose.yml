@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 16 with TimescaleDB extension
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: zaprank_db
+    environment:
+      POSTGRES_USER: zaprank
+      POSTGRES_PASSWORD: zaprank_dev_password
+      POSTGRES_DB: zaprank_production
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:Z
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zaprank"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Rails application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zaprank_app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RAILS_ENV: production
+      RAILS_LOG_TO_STDOUT: "true"
+      RAILS_SERVE_STATIC_FILES: "true"
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: zaprank_production
+      DATABASE_USERNAME: zaprank
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-zaprank_dev_password}
+      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+    volumes:
+      - storage:/rails/storage
+      - ./log:/rails/log
+    ports:
+      - "3000:80"
+    networks:
+      - zaprank
+    restart: unless-stopped
+    command: >
+      bash -c "
+        bin/rails db:prepare &&
+        bin/rails db:migrate &&
+        bin/thrust bin/rails server
+      "
+
+  # Background job worker for zap ingestion
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zaprank_worker
+    depends_on:
+      - postgres
+      - app
+    environment:
+      RAILS_ENV: production
+      RAILS_LOG_TO_STDOUT: "true"
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: zaprank_production
+      DATABASE_USERNAME: zaprank
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-zaprank_dev_password}
+      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+    volumes:
+      - ./log:/rails/log
+    networks:
+      - zaprank
+    restart: unless-stopped
+    command: bin/rails solid_queue:start
+
+volumes:
+  postgres_data:
+    driver: local
+  storage:
+    driver: local
+
+networks:
+  zaprank:
+    driver: bridge

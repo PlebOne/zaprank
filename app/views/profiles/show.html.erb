@@ -1,0 +1,157 @@
+<div class="max-w-5xl mx-auto">
+  <!-- Back button -->
+  <div class="mb-6">
+    <%= link_to root_path, class: "text-purple-400 hover:text-purple-300 transition inline-flex items-center gap-2" do %>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+      </svg>
+      Back to Leaderboard
+    <% end %>
+  </div>
+
+  <!-- Profile header -->
+  <div class="bg-gray-900 rounded-lg p-8 mb-8">
+    <div class="flex items-start gap-6">
+      <% if @profile.picture.present? %>
+        <%= image_tag @profile.picture, 
+            class: "w-24 h-24 rounded-full object-cover",
+            onerror: "this.src='/icon.png'",
+            alt: @profile.display_name_or_fallback %>
+      <% else %>
+        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-3xl font-bold">
+          <%= @profile.display_name_or_fallback[0..1].upcase %>
+        </div>
+      <% end %>
+      
+      <div class="flex-1">
+        <h1 class="text-3xl font-bold text-gray-100 mb-2">
+          <%= @profile.display_name_or_fallback %>
+        </h1>
+        
+        <% if @profile.nip05.present? %>
+          <p class="text-purple-400 mb-2">
+            ✓ <%= @profile.nip05 %>
+          </p>
+        <% end %>
+        
+        <p class="text-gray-500 font-mono text-sm mb-4">
+          <%= @profile.npub %>
+        </p>
+        
+        <% if @profile.about.present? %>
+          <p class="text-gray-300 mb-4">
+            <%= @profile.about %>
+          </p>
+        <% end %>
+        
+        <% if @profile.lud16.present? %>
+          <p class="text-sm text-gray-400">
+            ⚡ <%= @profile.lud16 %>
+          </p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="bg-gray-900 rounded-lg p-6">
+      <div class="text-gray-400 text-sm mb-2">Total Sats Sent</div>
+      <div class="text-3xl font-bold text-orange-400">
+        <%= number_with_delimiter(@stats[:total_sats]) %>
+      </div>
+    </div>
+    
+    <div class="bg-gray-900 rounded-lg p-6">
+      <div class="text-gray-400 text-sm mb-2">Total Zaps</div>
+      <div class="text-3xl font-bold text-purple-400">
+        <%= number_with_delimiter(@stats[:total_zaps]) %>
+      </div>
+    </div>
+    
+    <div class="bg-gray-900 rounded-lg p-6">
+      <div class="text-gray-400 text-sm mb-2">Average Zap</div>
+      <div class="text-3xl font-bold text-blue-400">
+        <%= number_with_delimiter(@stats[:avg_zap_size]) %>
+      </div>
+      <div class="text-gray-500 text-xs mt-1">sats</div>
+    </div>
+    
+    <div class="bg-gray-900 rounded-lg p-6">
+      <div class="text-gray-400 text-sm mb-2">Last Zap</div>
+      <div class="text-lg font-semibold text-green-400">
+        <% if @stats[:last_zap_at] %>
+          <%= time_ago_in_words(@stats[:last_zap_at]) %> ago
+        <% else %>
+          Never
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily zapping chart -->
+  <% if @daily_stats.any? %>
+    <div class="bg-gray-900 rounded-lg p-6 mb-8">
+      <h2 class="text-xl font-bold text-gray-100 mb-4">Daily Zapping Activity (Last 30 Days)</h2>
+      <%= column_chart @daily_stats.map { |s| [s[:date], s[:sats]] }, 
+          library: {
+            backgroundColor: 'transparent',
+            borderColor: '#a78bfa',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#1f2937',
+                titleColor: '#f3f4f6',
+                bodyColor: '#f3f4f6',
+                borderColor: '#374151',
+                borderWidth: 1
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#9ca3af' },
+                grid: { color: '#374151' }
+              },
+              y: {
+                ticks: { color: '#9ca3af' },
+                grid: { color: '#374151' }
+              }
+            }
+          },
+          colors: ['#a78bfa'] %>
+    </div>
+  <% end %>
+
+  <!-- Recent zaps -->
+  <div class="bg-gray-900 rounded-lg p-6">
+    <h2 class="text-xl font-bold text-gray-100 mb-4">Recent Zaps</h2>
+    
+    <% if @recent_zaps.any? %>
+      <div class="space-y-4">
+        <% @recent_zaps.first(20).each do |zap| %>
+          <div class="flex items-center justify-between py-3 border-b border-gray-800 last:border-0">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl">⚡</div>
+              <div>
+                <div class="text-sm text-gray-400">
+                  <%= time_ago_in_words(zap.paid_at) %> ago
+                </div>
+                <div class="text-xs text-gray-600 font-mono">
+                  To: <%= zap.recipient_npub[0..15] %>...
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-orange-400">
+                <%= number_with_delimiter(zap.sats) %>
+              </div>
+              <div class="text-xs text-gray-500">sats</div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-gray-500 text-center py-8">No zaps found</p>
+    <% end %>
+  </div>
+</div>
