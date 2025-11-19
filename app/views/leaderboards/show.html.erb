@@ -35,6 +35,11 @@
           when :"24h" then "Last 24 hours"
           end %>
     </p>
+    <% if @period == :all_time %>
+      <p class="text-xs text-gray-500 mt-1">
+        (Statistics logging started Nov 18, 2025)
+      </p>
+    <% end %>
   </div>
 
   <!-- Leaderboard table -->
@@ -43,18 +48,8 @@
   </div>
 
   <!-- Auto-refresh every 15 seconds -->
-  <%= turbo_frame_tag "auto_refresh", src: @period == :all_time ? root_path : leaderboard_path(@period), 
-      loading: :lazy,
-      data: { turbo_stream: true, controller: "auto-refresh", auto_refresh_interval_value: 15000 } do %>
-  <% end %>
+  <div data-controller="auto-refresh" 
+       data-auto-refresh-interval-value="15000"
+       data-auto-refresh-src-value="<%= @period == :all_time ? root_path(format: :turbo_stream) : leaderboard_path(@period, format: :turbo_stream) %>">
+  </div>
 </div>
-
-<script>
-  // Auto-refresh using Turbo Streams
-  setInterval(() => {
-    fetch('<%= @period == :all_time ? root_path(format: :turbo_stream) : leaderboard_path(@period, format: :turbo_stream) %>')
-      .then(response => response.text())
-      .then(html => Turbo.renderStreamMessage(html))
-      .catch(error => console.error('Refresh failed:', error));
-  }, 15000);
-</script>

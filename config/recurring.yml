@@ -13,3 +13,14 @@ production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
+  
+  zap_ingester:
+    class: ZapIngesterJob
+    queue: default
+    schedule: every 5 minutes
+
+  profile_maintenance:
+    class: ProfileMaintenanceJob
+    queue: default
+    schedule: every hour
+

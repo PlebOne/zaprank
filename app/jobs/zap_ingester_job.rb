@@ -42,8 +42,8 @@ class ZapIngesterJob < ApplicationJob
   # Maximum retries before giving up on a relay
   MAX_RELAY_FAILURES = 5
   
-  # Backfill window on startup (10 minutes)
-  BACKFILL_SECONDS = 600
+  # Backfill window on startup (1 hour to catch recent missed zaps)
+  BACKFILL_SECONDS = 1.hour.to_i
   
   def perform
     Rails.logger.info "[ZapIngester] Starting zap ingestion from #{RELAYS.count} relays..."
