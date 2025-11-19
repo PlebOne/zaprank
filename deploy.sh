@@ -48,8 +48,11 @@ if [ ! -f .env ]; then
   read -p "Press Enter after editing .env..."
 fi
 
+echo "🛠 Building Docker images..."
+docker compose build --pull
+
 echo "🐳 Starting Docker containers..."
-docker compose up -d
+docker compose up -d --remove-orphans
 
 echo "⏳ Waiting for database to be ready..."
 sleep 10
