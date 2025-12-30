@@ -5,7 +5,7 @@ gem "rails", "~> 8.0"
 
 # Core Rails components
 gem "propshaft"
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.6"
 gem "puma", ">= 5.0"
 
 # Hotwire stack
