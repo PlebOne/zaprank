@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 
 # Rails 8.0+
-gem "rails", "~> 8.0"
+gem "rails", "~> 8.1"
 
 # Core Rails components
 gem "propshaft"
